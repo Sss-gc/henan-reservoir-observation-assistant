@@ -57,6 +57,10 @@ export interface SatellitePass {
   glint_angle_deg: number
   glint_risk: 'high' | 'medium' | 'low' | 'minimal'
   is_imaging_confirmed: false
+  mission_status?: 'active' | 'commissioning'
+  status_checked_on?: string
+  observation_note?: string
+  prediction_swath_km?: number
 }
 
 export interface OrbitPassPayload {

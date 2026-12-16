@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 import numpy as np
-from pyproj import CRS, Transformer
+from pyproj import CRS, Geod, Transformer
 from shapely.geometry import LineString, shape
 from shapely.ops import transform
 from sqlalchemy import delete, select
@@ -21,7 +21,7 @@ from ..config import CELESTRAK_GP_URL, ORBIT_CACHE_TTL_SECONDS
 from ..database import SessionLocal
 from ..models import OrbitalElement, Satellite, SatellitePassRecord, TaskRun
 from ..repository import reservoir_collection
-from ..satellite_catalog import CELESTRAK_RESOURCE_TABLE, DOMESTIC_MISSION_METADATA, SATELLITE_CATALOG
+from ..satellite_catalog import ADDITIONAL_MISSION_METADATA, CELESTRAK_RESOURCE_TABLE, DOMESTIC_MISSION_METADATA, SATELLITE_CATALOG
 
 
 def utc_now() -> datetime:
@@ -62,6 +62,7 @@ def list_catalog(db: Session) -> list[dict[str, Any]]:
             "orbit_cached_at": latest.get(row.id).isoformat() + "Z" if latest.get(row.id) else None,
             "source_url": row.source_url,
             **DOMESTIC_MISSION_METADATA.get(row.id, {}),
+            **ADDITIONAL_MISSION_METADATA.get(row.id, {}),
         }
         for row in rows
     ]
@@ -227,6 +228,18 @@ def _subpoint_coordinates(satellite_object: EarthSatellite, skyfield_times: Any)
     return lats, lons
 
 
+def _imaging_track_coordinates(lats: np.ndarray, lons: np.ndarray, offset_right_km: float) -> tuple[np.ndarray, np.ndarray]:
+    if not offset_right_km:
+        return lats, lons
+    geod = Geod(ellps="WGS84")
+    headings, _, _ = geod.inv(lons[:-1], lats[:-1], lons[1:], lats[1:])
+    headings = np.append(headings, headings[-1])
+    shifted_lons, shifted_lats, _ = geod.fwd(
+        lons, lats, headings + 90.0, np.full(lats.shape, offset_right_km * 1000)
+    )
+    return np.asarray(shifted_lats), np.asarray(shifted_lons)
+
+
 def _predict_satellite(
     db: Session,
     satellite: Satellite,
@@ -246,12 +259,14 @@ def _predict_satellite(
     satellite_object = EarthSatellite.from_omm(ts, omm)
     skyfield_times = ts.from_datetimes(datetimes)
     lats, lons = _subpoint_coordinates(satellite_object, skyfield_times)
+    mission = ADDITIONAL_MISSION_METADATA.get(satellite.id, {})
+    lats, lons = _imaging_track_coordinates(lats, lons, float(mission.get("track_offset_right_km", 0)))
     written = 0
 
     for reservoir in reservoir_collection()["features"]:
         props = reservoir["properties"]
         radius_km = math.sqrt(max(float(props["area_km2"]), 0.01) / math.pi)
-        half_swath = float(satellite.swath_km or 0) / 2
+        half_swath = float(mission.get("prediction_swath_km", satellite.swath_km or 0)) / 2
         local_crs = CRS.from_proj4(
             f"+proj=aeqd +lat_0={props['lat']} +lon_0={props['lon']} +datum=WGS84 +units=m +no_defs"
         )
@@ -303,7 +318,8 @@ def _predict_satellite(
                     element_epoch=element_epoch,
                     created_at=created_at,
                     confidence="B",
-                    coverage_method="ground-track-swath/polygon-intersection-v2",
+                    coverage_method=("nominal-inner-swath/polygon-intersection-v1" if mission
+                                     else "ground-track-swath/polygon-intersection-v2"),
                     **glint,
                 )
             )
@@ -435,7 +451,8 @@ def stored_passes(db: Session, reservoir_id: str, days: int) -> list[dict[str, A
             "satellite_azimuth_deg": record.satellite_azimuth_deg,
             "glint_angle_deg": record.glint_angle_deg,
             "glint_risk": record.glint_risk,
-            "is_operational": True,
+            "is_operational": satellite.catalog_status != "commissioning",
+            **ADDITIONAL_MISSION_METADATA.get(satellite.id, {}),
             "is_imaging_confirmed": False,
             "warning": "已按太阳高度角>10°且完整水库几何覆盖率≥99.9%筛选；耀光为平静水平水面的几何风险估计，不代表卫星已排程成像。",
         })

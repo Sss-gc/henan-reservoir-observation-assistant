@@ -8,6 +8,7 @@
       <view class="overpass-date-row"><text class="overpass-date">{{pass.fullDateLabel}}</text><text class="overpass-weekday">{{pass.weekdayLabel}}</text></view>
       <view class="overpass-time-row"><text class="overpass-time">{{pass.time}}</text><text class="overpass-time-label">北京时间</text></view>
       <view class="row"><text class="pill">完整覆盖 {{pass.coverage}}%</text><text class="pill slate">{{pass.resolution_m}} m 分辨率</text></view>
+      <view wx:if="{{pass.observationNote}}" class="section-note">{{pass.observationNote}}</view>
     </view>
     <view class="card">
       <view class="row"><text class="section-title">实验条件</text><text class="level-{{pass.levelTone}}">{{pass.level}}</text></view>

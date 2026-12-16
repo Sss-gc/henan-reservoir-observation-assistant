@@ -110,7 +110,7 @@ def test_satellite_catalog_is_explicit_about_prediction_readiness() -> None:
         response = client.get("/api/v1/satellites")
     assert response.status_code == 200
     items = response.json()["items"]
-    assert len(items) == 7
+    assert len(items) == 9
     landsat_9 = next(item for item in items if item["id"] == "landsat-9")
     assert landsat_9["norad_cat_id"] == 49260
     assert landsat_9["swath_km"] == 185.0
@@ -149,7 +149,7 @@ def test_orbit_status_before_or_after_refresh() -> None:
     with client:
         response = client.get("/api/v1/orbits/status")
     assert response.status_code == 200
-    assert len(response.json()["satellites"]) == 7
+    assert len(response.json()["satellites"]) == 9
 
 
 def test_product_catalog_endpoint_has_explicit_cloud_scope() -> None:

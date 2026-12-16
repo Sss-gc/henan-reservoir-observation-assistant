@@ -2,7 +2,7 @@ const reservoirs = require('../data/reservoirs')
 const { BASINS, getBasin } = require('../data/basins')
 const network = require('./network')
 const { buildExperimentRecommendation } = require('./recommendation')
-const { isSupportedObservationPass, normalizeObservationPass } = require('./satellite')
+const { isSupportedObservationPass, normalizeObservationPass, observationNote } = require('./satellite')
 const GLINT_LABELS = { high: '高', medium: '中', low: '低', minimal: '极低' }
 const meta = { orbitGeneratedAt: '', orbitStartDate: '', orbitEndDate: '', weatherGeneratedAt: '',
   orbitError: '', weatherError: '', orbitStale: false, weatherStale: false, loadedAt: 0 }
@@ -23,9 +23,10 @@ function satelliteFamily(name) {
   if (name.startsWith('Sentinel')) return 'Sentinel'
   if (name.startsWith('HJ')) return 'HJ'
   if (name.startsWith('Landsat')) return 'Landsat'
+  if (name === 'PACE') return 'PACE'
   return 'GF'
 }
-function satelliteOrder(name) { return ['Sentinel', 'HJ', 'Landsat', 'GF'].indexOf(satelliteFamily(name)) }
+function satelliteOrder(name) { return ['Sentinel', 'HJ', 'Landsat', 'GF', 'PACE'].indexOf(satelliteFamily(name)) }
 function dateLabel(date) {
   return `${date.slice(5).replace('-', '/')} ${weekdayLabel(date)}`
 }
@@ -112,7 +113,7 @@ function getWeatherCards(id) {
 function decoratePass(pass) {
   const weather = getWeather(pass.reservoir_id)
   const recommendation = buildExperimentRecommendation(pass, weather)
-  return { ...pass, dateLabel: dateLabel(pass.date), fullDateLabel: fullDateLabel(pass.date), weekdayLabel: weekdayLabel(pass.date),
+  return { ...pass, observationNote: observationNote(pass), dateLabel: dateLabel(pass.date), fullDateLabel: fullDateLabel(pass.date), weekdayLabel: weekdayLabel(pass.date),
     glintLabel: GLINT_LABELS[pass.glint_risk],
     glintAngle: pass.glint_angle_deg.toFixed(1), level: recommendation.level,
     levelTone: recommendation.level === '推荐' ? 'sunny' : recommendation.level === '待预报' ? 'pending' : 'no',
@@ -141,7 +142,7 @@ function getPlanGroups(id) {
       if (!unique.has(key)) unique.set(key, pass)
     }
   }
-  return ['Sentinel', 'HJ', 'Landsat', 'GF'].map((family) => ({ name: family === 'GF' ? 'GF / Gaofen' : family,
+  return ['Sentinel', 'HJ', 'Landsat', 'GF', 'PACE'].map((family) => ({ name: family === 'GF' ? 'GF / Gaofen' : family,
     records: [...unique.values()].filter((p) => p.family === family)
       .sort((a, b) => a.time_utc.localeCompare(b.time_utc) || a.reservoir_id.localeCompare(b.reservoir_id)) }))
 }
@@ -160,6 +161,7 @@ function buildPlanText(id) {
     for (const p of group.records) lines.push(`${p.date} ${p.time}（北京时间）｜${p.reservoirName}｜${p.satellite}｜白天晴｜耀光${p.glintLabel} ${p.glintAngle}°`)
   }
   lines.push('', '天气与轨道来自小程序独立数据；白天天气严格为“晴”，耀光风险单独提示。',
+    'Sentinel-3C在轨调试中，暂不列入外业推荐；PACE/OCI约1.2 km，小水库需核查岸陆混合像元。',
     '过境是几何覆盖预测，不代表已安排成像。出发前请核验站点预报与轨道生成时间。')
   return lines.join('\n')
 }

@@ -14,6 +14,7 @@ from ..config import PROJECT_ROOT
 from ..database import Base, SessionLocal, engine
 from ..models import Satellite, SatellitePassRecord
 from ..repository import reservoir_collection
+from ..satellite_catalog import ADDITIONAL_MISSION_METADATA
 from ..services.orbit import refresh_orbits
 
 
@@ -21,6 +22,8 @@ OUTPUT_PATH = PROJECT_ROOT / "public" / "data" / "orbit-passes.json"
 
 
 def _resolution_m(satellite: Satellite) -> float:
+    if satellite.id in ADDITIONAL_MISSION_METADATA:
+        return float(ADDITIONAL_MISSION_METADATA[satellite.id]["resolution_m"])
     if satellite.id.startswith("sentinel-2"):
         return 10.0
     if satellite.id.startswith("landsat-"):
@@ -68,6 +71,7 @@ def build_static_payload(db: Session, days: int = 30) -> dict[str, Any]:
                 "glint_angle_deg": record.glint_angle_deg,
                 "glint_risk": record.glint_risk,
                 "is_imaging_confirmed": False,
+                **ADDITIONAL_MISSION_METADATA.get(satellite.id, {}),
             }
         )
     reservoirs = reservoir_collection()["features"]
@@ -80,7 +84,9 @@ def build_static_payload(db: Session, days: int = 30) -> dict[str, Any]:
         "source": "CelesTrak OMM + SGP4",
         "element_epoch_latest": latest_epoch.isoformat() + "Z" if latest_epoch else None,
         "coverage_rule": "daylight solar elevation > 10 degrees and reservoir polygon coverage >= 99.9%",
-        "coverage_method": "ground-track-swath/polygon-intersection-v2",
+        "coverage_method": ("mixed-nominal-swath/polygon-intersection-v1" if any(
+            item["satellite"] in {"Sentinel-3C", "PACE"} for item in items
+        ) else "ground-track-swath/polygon-intersection-v2"),
         "glint_method": "flat-water specular reflection from NOAA solar direction and SGP4 satellite view geometry",
         "glint_thresholds_deg": {"high": 10, "medium": 20, "low": 40},
         "is_imaging_confirmed": False,

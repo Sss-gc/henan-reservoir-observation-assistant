@@ -9,6 +9,13 @@
     <view class="info"><view class="info-label">中央气象台</view><view>独立定时任务直接获取7日昼夜文字预报，每天北京时间09:15开始更新。保留实际获取时间，更新失败时继续提供上一批并显示过期状态。</view><view class="muted small">天气批次：{{meta.weatherGeneratedAt || '尚未获取'}}</view></view>
     <view class="info"><view class="info-label">卫星过境</view><view>独立任务从CelesTrak获取轨道根数，计算未来30天完整覆盖窗口与耀光风险并生成小程序专属静态数据。保留实际生成时间与轨道历元。</view><view class="muted small">生成时间：{{meta.orbitGeneratedAt || '尚未获取'}}</view><view class="muted small">覆盖日期：{{meta.orbitStartDate || '尚未获取'}} — {{meta.orbitEndDate || '尚未获取'}}</view></view>
   </view>
+  <view wx:for="{{satelliteMissions}}" wx:key="name" class="card">
+    <view class="section-title">{{item.name}} · {{item.sensor}}</view>
+    <view class="info">{{item.status}} · {{item.resolution}} · 幅宽{{item.swath}}</view>
+    <view class="info">{{item.launch}}</view><view class="info">{{item.orbit}}</view><view class="info">{{item.platform}}</view>
+    <view class="info">{{item.note}}</view>
+    <view class="muted small source-line">资料：{{item.sourceUrl}}</view><view class="muted small source-line">状态：{{item.statusUrl}}</view>
+  </view>
   <view class="card">
     <view class="section-title">怎样理解推荐</view>
     <view class="info">按过境日期匹配天气，白天严格为“晴”时生成晴天窗口；预报范围以外标记“待预报”。没有天气数据时不生成晴天推荐。</view>

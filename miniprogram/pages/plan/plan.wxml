@@ -28,5 +28,5 @@
     <view wx:if="{{!group.records.length}}" class="empty">暂无符合条件的晴天完整覆盖窗口</view>
   </view>
   <button class="secondary back-button" bindtap="backToReservoir">返回水库观测 · 切换水库</button>
-  <view class="footnote">按 Sentinel → HJ → Landsat → GF 排序，同一水库、日期、卫星只保留一条晴天记录，具体时刻请点开记录查看。耀光风险单独提示，晴天判断不代表已安排成像。天气未获取时无法形成对应水库的晴天方案。</view>
+  <view class="footnote">按 Sentinel → HJ → Landsat → GF → PACE 排序，同一水库、日期、卫星只保留一条晴天记录，具体时刻请点开记录查看。Sentinel-3C调试期不列入外业推荐；PACE/OCI约1.2 km，小水库需核查混合像元。耀光风险单独提示，晴天判断不代表已安排成像。天气未获取时无法形成对应水库的晴天方案。</view>
 </view>

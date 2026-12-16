@@ -2,11 +2,11 @@ import JSZip from 'jszip'
 import { DOMParser, XMLSerializer, type Element as XmlElement } from '@xmldom/xmldom'
 import templateUrl from '../assets/observation-plan-template.docx?inline'
 import type { OrbitPassPayload, ReservoirProperties, SatellitePass, WeatherResult } from '../types'
-import { isSupportedObservationPass } from './satellite'
+import { isCommissioningObservation, isSupportedObservationPass } from './satellite'
 
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
 const MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-const FAMILY_ORDER = ['Sentinel', 'HJ', 'Landsat', 'GF'] as const
+const FAMILY_ORDER = ['Sentinel', 'HJ', 'Landsat', 'GF', 'PACE'] as const
 type Family = typeof FAMILY_ORDER[number]
 
 const BASIN_BY_RESERVOIR_ID = new Map<string, string>([
@@ -57,6 +57,7 @@ function family(satellite: string): Family {
   if (satellite.startsWith('Sentinel')) return 'Sentinel'
   if (satellite.startsWith('HJ')) return 'HJ'
   if (satellite.startsWith('Landsat')) return 'Landsat'
+  if (satellite === 'PACE') return 'PACE'
   return 'GF'
 }
 
@@ -64,7 +65,7 @@ export function buildAllReservoirReportRecords(data: AllReservoirReportData) {
   const reservoirById = new Map(data.reservoirs.map((item) => [item.id, item]))
   const records = new Map<string, AllReservoirReportRecord>()
   for (const pass of data.orbitPayload.items) {
-    if (!isSupportedObservationPass(pass)) continue
+    if (!isSupportedObservationPass(pass) || isCommissioningObservation(pass)) continue
     const reservoir = reservoirById.get(pass.reservoir_id)
     const weatherDay = data.weatherByReservoir[pass.reservoir_id]?.days.find((day) => day.date === pass.date)
     if (!reservoir || !weatherDay || !isSunnyWeather(weatherDay.dayCondition)) continue
@@ -94,7 +95,8 @@ export function buildUnavailableReservoirRecords(data: AllReservoirReportData): 
     const weatherByDate = new Map(weather.days.map((day) => [day.date, day.dayCondition]))
     const matchingPasses = (passesByReservoir.get(reservoir.id) ?? []).filter((pass) => weatherByDate.has(pass.date))
     if (!matchingPasses.length) return { reservoir, reason: '未来7天无完整覆盖过境窗口' }
-    const conditions = [...new Set(matchingPasses.map((pass) => weatherByDate.get(pass.date)!))]
+    if (matchingPasses.every(isCommissioningObservation)) return { reservoir, reason: '预报期内仅有在轨调试卫星窗口，暂不列入外业推荐' }
+    const conditions = [...new Set(matchingPasses.filter((pass) => !isCommissioningObservation(pass)).map((pass) => weatherByDate.get(pass.date)!))]
     return { reservoir, reason: `过境日期白天天气不符（${conditions.join('、')}）` }
   })
 }
@@ -226,7 +228,7 @@ export async function createAllReservoirReportBlob(data: AllReservoirReportData)
     unavailableTable(body, unavailable)
     paragraph(body, '', { size: 10, after: 80 })
   }
-  paragraph(body, '说明：轨道窗口先按日期匹配中央气象台7天预报，再严格筛选白天天气为“晴”的记录；卫星顺序为 Sentinel、HJ、Landsat、GF。', { size: 18, color: '64748B', after: 0 })
+  paragraph(body, '说明：轨道窗口先按日期匹配中央气象台7天预报，再严格筛选白天天气为“晴”的记录；卫星顺序为 Sentinel、HJ、Landsat、GF、PACE。Sentinel-3C在轨调试中，暂不列入外业推荐；PACE/OCI扫描中心约1.2 km，小水库需核查岸陆混合像元，几何覆盖不等于有效水色像元。', { size: 18, color: '64748B', after: 0 })
   if (sectionProps) body.appendChild(sectionProps)
   zip.file('word/document.xml', new XMLSerializer().serializeToString(doc))
   const bytes = await zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' })

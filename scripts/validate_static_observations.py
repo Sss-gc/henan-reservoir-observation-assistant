@@ -40,7 +40,16 @@ def main() -> None:
     assert passes["reservoir_count"] == len(features)
     assert passes["reservoirs_with_passes"] == len({item["reservoir_id"] for item in items})
     assert {item["reservoir_id"] for item in items} == reservoir_ids, "每座水库都必须有过境窗口"
+    assert {"Sentinel-3C", "PACE"} <= {item["satellite"] for item in items}, "新增两颗卫星必须具有真实轨道窗口"
     for item in items:
+        if item["satellite"] in {"Sentinel-3C", "PACE"}:
+            commissioning = item["satellite"] == "Sentinel-3C"
+            assert item["sensor"] == ("OLCI" if commissioning else "OCI")
+            assert item["resolution_m"] == (300 if commissioning else 1200)
+            assert item["mission_status"] == ("commissioning" if commissioning else "active")
+            assert item["prediction_swath_km"] == (1200 if commissioning else 2660)
+            assert item["coverage_method"] == "nominal-inner-swath/polygon-intersection-v1"
+            assert item["observation_note"]
         if item['satellite'].startswith('HJ'):
             assert item['satellite'] == 'HJ-2B', 'HJ仅保留HJ-2B'
             assert item['sensor'] == 'CCD1–CCD4 (16 m，四相机拼接)', 'HJ-2B必须使用CCD系列'

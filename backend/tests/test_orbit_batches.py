@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 import numpy as np
 from skyfield.api import EarthSatellite, load, wgs84
 
-from backend.app.services.orbit import _subpoint_coordinates
+from backend.app.services.orbit import _imaging_track_coordinates, _subpoint_coordinates
 
 
 def test_batched_track_matches_unbatched_sgp4_across_boundaries() -> None:
@@ -28,3 +28,15 @@ def test_batched_track_matches_unbatched_sgp4_across_boundaries() -> None:
     assert calls == [720, 720, 5]
     np.testing.assert_allclose(lats, expected.latitude.degrees, rtol=0, atol=1e-10)
     np.testing.assert_allclose(lons, expected.longitude.degrees, rtol=0, atol=1e-10)
+
+
+def test_olci_offset_is_west_on_daylight_descending_track() -> None:
+    lats, lons = np.array([37., 36., 35.]), np.array([114., 114., 114.])
+    shifted_lats, shifted_lons = _imaging_track_coordinates(lats, lons, 300)
+    assert np.all(shifted_lons < lons)
+    from pyproj import Geod
+    _, _, distances = Geod(ellps="WGS84").inv(lons, lats, shifted_lons, shifted_lats)
+    np.testing.assert_allclose(distances, 300000, atol=1e-6)
+    unchanged = _imaging_track_coordinates(lats, lons, 0)
+    np.testing.assert_array_equal(unchanged[0], lats)
+    np.testing.assert_array_equal(unchanged[1], lons)

@@ -1,4 +1,5 @@
 import type { ExperimentRecommendation, SatellitePass, WeatherResult } from '../types'
+import { isCommissioningObservation, observationNote } from './satellite'
 
 const GLINT_LABEL = { high: '高', medium: '中', low: '低', minimal: '极低' }
 const GLINT_PENALTY = { high: 20, medium: 10, low: 5, minimal: 0 }
@@ -17,13 +18,18 @@ export function buildExperimentRecommendation(
 ): ExperimentRecommendation {
   const day = weather?.days.find((item) => item.date === pass.date) ?? null
   const glintReason = `耀光${GLINT_LABEL[pass.glint_risk]}风险 ${pass.glint_angle_deg.toFixed(1)}°`
+  const note = observationNote(pass)
+  if (isCommissioningObservation(pass)) {
+    return { satellitePass: pass, weatherDay: day, score: null, level: '备选',
+      reasons: ['卫星在轨调试中，仅供过境参考，暂不列入晴天外业推荐', glintReason, ...(note ? [note] : [])] }
+  }
   if (!day) {
     return {
       satellitePass: pass,
       weatherDay: null,
       score: null,
       level: '待预报',
-      reasons: ['超出中央气象台未来7天天气预报范围', glintReason],
+      reasons: ['超出中央气象台未来7天天气预报范围', glintReason, ...(note ? [note] : [])],
     }
   }
 
@@ -35,6 +41,6 @@ export function buildExperimentRecommendation(
     weatherDay: day,
     score,
     level,
-    reasons: [sunny ? '白天天气为晴，符合出差实验条件' : `白天${day.dayCondition}，不符合晴天出差条件`, glintReason],
+    reasons: [sunny ? '白天天气为晴，符合出差实验条件' : `白天${day.dayCondition}，不符合晴天出差条件`, glintReason, ...(note ? [note] : [])],
   }
 }

@@ -65,6 +65,32 @@ def test_static_export_contains_only_future_operational_passes() -> None:
     assert payload["is_imaging_confirmed"] is False
 
 
+@pytest.mark.parametrize("satellite_id,name,norad,resolution,status", [
+    ("sentinel-3c", "Sentinel-3C", 100690, 300, "commissioning"),
+    ("pace", "PACE", 58928, 1200, "active"),
+])
+def test_new_missions_export_sensor_resolution_and_status(satellite_id, name, norad, resolution, status) -> None:
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    with Session(engine) as db:
+        db.add(Satellite(id=satellite_id, name=name, norad_cat_id=norad,
+                         intl_designator="test", sensor="OLCI" if satellite_id == "sentinel-3c" else "OCI",
+                         swath_km=1270 if satellite_id == "sentinel-3c" else 2700,
+                         prediction_enabled=True, catalog_status=status, source_url="test"))
+        db.add(SatellitePassRecord(id="new-pass", reservoir_id="HN_RSV_001", satellite_id=satellite_id,
+                                  start_time_utc=now, center_time_utc=now + timedelta(hours=1),
+                                  end_time_utc=now + timedelta(hours=2), min_distance_km=1,
+                                  coverage_ratio=100, element_epoch=now, created_at=now,
+                                  confidence="B", coverage_method="nominal-inner-swath/polygon-intersection-v1"))
+        db.commit()
+        item = build_static_payload(db)["items"][0]
+    assert item["resolution_m"] == resolution
+    assert item["mission_status"] == status
+    assert item["observation_note"]
+    assert item["prediction_swath_km"] < item["swath_km"]
+
+
 def test_empty_refresh_keeps_the_previous_file(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
     output = tmp_path / "orbit-passes.json"
     output.write_text("previous valid data", encoding="utf-8")

@@ -280,10 +280,28 @@ await check('真实数据响应与网站推荐一致，无天气不生成晴天�
   }
   weatherFailure = true; await data.refresh(true)
   assert.equal(data.getWeather('HN_RSV_001'), null); assert.equal(data.getBestPasses('HN_RSV_001').length, 0)
-  assert.ok(data.meta.weatherError); assert.ok(data.getPasses('HN_RSV_001').every((p) => p.level === '待预报'))
+  assert.ok(data.meta.weatherError); assert.ok(data.getPasses('HN_RSV_001').every((p) => p.level === '待预报' || (p.satellite === 'Sentinel-3C' && p.level === '备选')))
   weatherFailure = false; orbitFailure = true; await data.refresh(true)
   assert.equal(data.getPasses('HN_RSV_001').length, 0); assert.ok(data.meta.orbitError)
   orbitFailure = false; await data.refresh(true)
+})
+await check('新增卫星可筛选与查看，PACE单独分组，调试卫星不进入晴天方案', async () => {
+  const options = data.getSatelliteOptions('HN_RSV_001')
+  assert.ok(options.includes('Sentinel-3C')); assert.ok(options.includes('PACE'))
+  for (const [name, sensor, resolution] of [['Sentinel-3C', 'OLCI', 300], ['PACE', 'OCI', 1200]]) {
+    const items = data.getPasses('HN_RSV_001', name)
+    assert.ok(items.length)
+    assert.ok(items.every((p) => p.sensor === sensor && p.resolution_m === resolution && p.observationNote))
+    if (name === 'Sentinel-3C') assert.ok(items.every((p) => p.level === '备选'))
+    const detail = page('pages/pass/pass'); await detail.onLoad({ id: items[0].id })
+    assert.equal(detail.data.pass.satellite, name)
+    detail.copyWindow(); assert.match(calls.clipboard.at(-1), name === 'PACE' ? /混合像元/ : /在轨调试/)
+  }
+  const groups = data.getPlanGroups()
+  assert.ok(groups.find((g) => g.name === 'PACE').records.length)
+  assert.ok(groups.every((g) => g.records.every((p) => p.satellite !== 'Sentinel-3C')))
+  const about = page('pages/about/about')
+  assert.deepEqual(about.data.satelliteMissions.map((item) => item.name), ['Sentinel-3C', 'PACE'])
 })
 await check('首页搜索切换、筛选分页、详情与方案复制使用同一份数据', async () => {
   app.onLaunch(); const home = page('pages/dashboard/dashboard')
@@ -327,7 +345,7 @@ await check('首页搜索切换、筛选分页、详情与方案复制使用同�
   plan.selectScope(event({ scope: '全部水库' })); plan.copyPlan()
   assert.equal(plan.data.reservoirCount, qualifyingReservoirCount)
   assert.match(calls.clipboard.at(-1), new RegExp(`未来7天内${qualifyingReservoirCount}座水库满足条件`))
-  assert.equal(plan.data.groups.map((g) => g.name).join(','), 'Sentinel,HJ,Landsat,GF / Gaofen')
+  assert.equal(plan.data.groups.map((g) => g.name).join(','), 'Sentinel,HJ,Landsat,GF / Gaofen,PACE')
   const keys = plan.data.groups.flatMap((g) => g.records.map((p) => `${p.reservoir_id}|${p.date}|${p.satellite}`))
   assert.equal(new Set(keys).size, keys.length); assert.doesNotMatch(calls.clipboard.at(-1), /示例|预览/)
   await detail.onLoad({ id: 'not-found' }); assert.equal(detail.data.notFound, true)

@@ -120,5 +120,5 @@
     <view wx:if="{{!passes.length}}" class="empty">{{loading ? '正在读取独立数据轨道…' : (meta.orbitError || '当前筛选下没有窗口')}}</view>
     <button wx:if="{{passTotal > passes.length}}" class="secondary load-more" bindtap="loadMore">继续查看（{{passes.length}} / {{passTotal}}）</button>
   </view>
-  <view class="footnote">过境日期按北京时间显示，具体时刻可进入详情查看。窗口表示几何覆盖，不代表已安排成像；HJ-2B 为四台 CCD 相机的拼接覆盖。天气与轨道由独立任务更新，请核验来源更新时间。</view>
+  <view class="footnote">过境日期按北京时间显示，具体时刻可进入详情查看。窗口表示几何覆盖，不代表已安排成像；HJ-2B 为四台 CCD 相机的拼接覆盖。Sentinel-3C在轨调试中，暂不列入晴天外业推荐；PACE/OCI约1.2 km，小水库需核查混合像元。天气与轨道由独立任务更新，请核验来源更新时间。</view>
 </view>

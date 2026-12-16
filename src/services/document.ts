@@ -1,6 +1,6 @@
 import type { ExperimentRecommendation, OrbitPassPayload, ReservoirProperties, WeatherResult } from '../types'
 import { createAllReservoirReportBlob, reportReservoirName } from './all-reservoir-report'
-import { isSupportedObservationPass } from './satellite'
+import { isCommissioningObservation, isSupportedObservationPass } from './satellite'
 
 export interface ObservationPlanDocumentData {
   reservoir: ReservoirProperties
@@ -12,13 +12,14 @@ export interface ObservationPlanDocumentData {
   generatedAt?: Date
 }
 
-const FAMILY_ORDER = ['Sentinel', 'HJ', 'Landsat', 'GF'] as const
+const FAMILY_ORDER = ['Sentinel', 'HJ', 'Landsat', 'GF', 'PACE'] as const
 type Family = typeof FAMILY_ORDER[number]
 
 function family(satellite: string): Family {
   if (satellite.startsWith('Sentinel')) return 'Sentinel'
   if (satellite.startsWith('HJ')) return 'HJ'
   if (satellite.startsWith('Landsat')) return 'Landsat'
+  if (satellite === 'PACE') return 'PACE'
   return 'GF'
 }
 
@@ -32,7 +33,7 @@ export function sortRecommendationsBySatelliteFamily(items: ExperimentRecommenda
 
 export function selectDocumentBestRecommendations(items: ExperimentRecommendation[]) {
   return items.filter((item) => item.level === '推荐' && item.weatherDay?.dayCondition.trim() === '晴'
-    && isSupportedObservationPass(item.satellitePass))
+    && isSupportedObservationPass(item.satellitePass) && !isCommissioningObservation(item.satellitePass))
     .sort((a, b) => FAMILY_ORDER.indexOf(family(a.satellitePass.satellite))
       - FAMILY_ORDER.indexOf(family(b.satellitePass.satellite))
       || (b.score ?? -1) - (a.score ?? -1)

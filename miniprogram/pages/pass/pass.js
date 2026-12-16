@@ -21,6 +21,7 @@ Page({
       `传感器：${p.sensor}；分辨率：${p.resolution_m} m；完整覆盖：${p.coverage}%`,
       `白天天气：${p.weatherLabel}；实验判断：${p.level}`,
       `耀光${p.glintLabel}风险，夹角 ${p.glintAngle}°`,
+      ...(p.observationNote ? [p.observationNote] : []),
       `轨道生成时间：${this.data.meta.orbitGeneratedAt}`,
       `天气来源：中央气象台；更新时间：${this.data.weather?.fetchedAt || '未获取'}`,
       '窗口为几何预测，不代表卫星已安排成像。',

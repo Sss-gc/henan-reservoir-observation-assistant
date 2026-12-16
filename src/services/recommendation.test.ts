@@ -21,6 +21,22 @@ function weather(condition: string): WeatherResult {
 }
 
 describe('experiment recommendation', () => {
+  it('keeps commissioning windows visible as alternatives even on sunny days', () => {
+    const pass = { ...satellitePass, satellite: 'Sentinel-3C', sensor: 'OLCI', resolution_m: 300 }
+    for (const forecast of [weather('晴'), null]) {
+      const result = buildExperimentRecommendation(pass, forecast)
+      expect(result.level).toBe('备选')
+      expect(result.score).toBeNull()
+      expect(result.reasons.join(' ')).toContain('在轨调试')
+    }
+  })
+
+  it('includes PACE in sunny recommendations with the coarse-pixel limitation', () => {
+    const result = buildExperimentRecommendation({ ...satellitePass, satellite: 'PACE', sensor: 'OCI', resolution_m: 1200 }, weather('晴'))
+    expect(result.level).toBe('推荐')
+    expect(result.reasons.join(' ')).toContain('混合像元')
+  })
+
   it('recommends a clear day with low sunglint risk', () => {
     const result = buildExperimentRecommendation(satellitePass, weather('晴'))
     expect(result.level).toBe('推荐')

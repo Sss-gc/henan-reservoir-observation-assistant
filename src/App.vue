@@ -12,7 +12,7 @@ import type {
   OrbitPassPayload, ReservoirCollection, ReservoirFeature, WeatherResult,
 } from './types'
 import { fetchAllWeather, fetchWeather, weatherSymbol } from './services/weather'
-import { isSupportedObservationPass, normalizeObservationPass } from './services/satellite'
+import { ADDITIONAL_SATELLITE_MISSIONS, isCommissioningObservation, isSupportedObservationPass, normalizeObservationPass } from './services/satellite'
 import { buildExperimentRecommendation } from './services/recommendation'
 import { reservoirBasin } from './services/sampling'
 
@@ -121,10 +121,11 @@ const selectedPasses = computed(() => {
 const satelliteOptions = computed(() => {
   const reservoirId = selected.value?.properties.id
   const passes = (orbitPayload.value?.items ?? []).filter((item) => item.reservoir_id === reservoirId)
-  const order = (name: string) => name.startsWith('Sentinel') ? 0 : name.startsWith('HJ') ? 1 : name.startsWith('Landsat') ? 2 : 3
+  const order = (name: string) => name.startsWith('Sentinel') ? 0 : name.startsWith('HJ') ? 1 : name.startsWith('Landsat') ? 2 : name === 'PACE' ? 4 : 3
   return ['全部卫星', ...[...new Set(passes.map((item) => item.satellite))]
     .sort((a, b) => order(a) - order(b) || a.localeCompare(b, 'zh-CN', { numeric: true }))]
 })
+const selectedMissionNote = computed(() => ADDITIONAL_SATELLITE_MISSIONS.find((mission) => mission.name === selectedSatellite.value)?.note ?? '')
 
 const recommendations = computed(() => selectedPasses.value.map((item) => buildExperimentRecommendation(item, weather.value)))
 const sunnyRecommendations = computed(() => recommendations.value.filter((item) => item.level === '推荐'))
@@ -140,8 +141,10 @@ const unavailableWeatherSummary = computed(() => {
   const forecastDates = new Set(weather.value.days.map((day) => day.date))
   const forecastPasses = selectedPasses.value.filter((pass) => forecastDates.has(pass.date))
   if (!forecastPasses.length) return '未来7天无完整覆盖过境窗口。'
-  const conditions = [...new Set(forecastPasses.map((pass) => weather.value!.days.find((day) => day.date === pass.date)!.dayCondition))]
-  return `未来7天有 ${forecastPasses.length} 个完整覆盖窗口，但白天天气为${conditions.join('、')}，不符合晴天出差条件。`
+  const operationalPasses = forecastPasses.filter((pass) => !isCommissioningObservation(pass))
+  if (!operationalPasses.length) return '预报期内仅有在轨调试卫星窗口，暂不列入晴天外业推荐。'
+  const conditions = [...new Set(operationalPasses.map((pass) => weather.value!.days.find((day) => day.date === pass.date)!.dayCondition))]
+  return `未来7天有 ${operationalPasses.length} 个业务卫星完整覆盖窗口，但白天天气为${conditions.join('、')}，不符合晴天出差条件。`
 })
 
 function formatDate(date: string, includeYear = false) {
@@ -450,7 +453,7 @@ onBeforeUnmount(() => {
         </section>
 
         <section class="all-report-card">
-          <div><p class="eyebrow">SUNNY RESERVOIRS · 7 DAYS</p><h3>7天内满足条件的水库方案</h3><span>仅保留白天晴 · 按四类卫星分组</span></div>
+          <div><p class="eyebrow">SUNNY RESERVOIRS · 7 DAYS</p><h3>7天内满足条件的水库方案</h3><span>仅保留白天晴 · 按卫星系列分组</span></div>
           <button class="all-report-download" :disabled="allReportDownloading" @click="downloadAllPlans">
             <RefreshCw v-if="allReportDownloading" class="spin" :size="15" /><FileDown v-else :size="15" />
             {{ allReportDownloading ? '正在汇总' : '一键下载' }}
@@ -510,19 +513,30 @@ onBeforeUnmount(() => {
         <section class="panel-section overpass-section">
           <div class="section-heading"><div><p class="eyebrow">SATELLITE OVERPASS</p><h3>卫星过境时间</h3></div><div class="section-heading-actions"><span>{{ selectedPasses.length }}个窗口</span><div class="scroll-buttons"><button aria-label="向左查看过境卫星" @click="scrollOrbitFilters(-1)"><ChevronLeft :size="16" /></button><button aria-label="向右查看过境卫星" @click="scrollOrbitFilters(1)"><ChevronRight :size="16" /></button></div></div></div>
           <p class="section-note">显示未来30天所有完整覆盖过境，不受天气条件筛选。</p>
+          <p class="section-note">{{ selectedMissionNote || 'Sentinel-3C在轨调试中，仅供过境参考；PACE/OCI约1.2 km，小水库需核查混合像元。载荷和轨道资料见下方说明。' }}</p>
           <div ref="orbitFilterStrip" class="satellite-filters" aria-label="筛选过境卫星" @wheel="scrollFiltersWithWheel">
             <button v-for="name in satelliteOptions" :key="name" :class="{ active: selectedSatellite === name }" :aria-pressed="selectedSatellite === name" @click="selectedSatellite = name">{{ name }}</button>
           </div>
           <div class="window-list">
             <article v-for="pass in selectedPasses" :key="`overpass-${pass.id}`" class="window-row">
               <div class="window-date"><strong>{{ formatDate(pass.date) }}</strong><span>{{ pass.time }}</span></div>
-              <div class="window-main"><strong>{{ pass.satellite }} <em class="glint-inline" :class="`glint-${pass.glint_risk}`">耀光{{ glintLabel(pass.glint_risk) }} {{ pass.glint_angle_deg.toFixed(1) }}°</em></strong><span>北京时间 · 完整覆盖</span></div>
+              <div class="window-main"><strong>{{ pass.satellite }} <em class="glint-inline" :class="`glint-${pass.glint_risk}`">耀光{{ glintLabel(pass.glint_risk) }} {{ pass.glint_angle_deg.toFixed(1) }}°</em></strong><span>北京时间 · {{ pass.sensor }} · {{ pass.resolution_m }} m{{ isCommissioningObservation(pass) ? ' · 在轨调试' : '' }}</span></div>
               <div class="overpass-coverage">完整覆盖</div>
             </article>
             <div v-if="!selectedPasses.length" class="empty-recommendation">当前筛选下暂无完整覆盖过境时间。</div>
           </div>
         </section>
 
+        <section class="panel-section satellite-missions">
+          <div class="section-heading"><h3>新增卫星说明</h3></div>
+          <details v-for="mission in ADDITIONAL_SATELLITE_MISSIONS" :key="mission.name">
+            <summary>{{ mission.name }} · {{ mission.sensor }} · {{ mission.resolution }}</summary>
+            <p>{{ mission.status }} · 幅宽{{ mission.swath }}</p>
+            <p>{{ mission.launch }}</p><p>{{ mission.orbit }}</p><p>{{ mission.platform }}</p>
+            <p>{{ mission.note }}</p>
+            <p><a :href="mission.sourceUrl" target="_blank" rel="noopener noreferrer">任务及载荷资料</a> · <a :href="mission.statusUrl" target="_blank" rel="noopener noreferrer">任务状态来源</a></p>
+          </details>
+        </section>
         <footer><CalendarCheck :size="14" />天气为中央气象台未来7天文字预报 · 每天09:00更新缓存 · 耀光角越小风险越高 · 所有时间均为北京时间</footer>
         <section class="notice"><CircleAlert :size="16" /><p>推荐日期先按卫星完整覆盖过境窗口匹配中央气象台当天预报，仅保留白天天气严格为“晴”的窗口。耀光风险继续作为现场参考，不再改变晴天筛选结果；卫星实际成像仍需出发前核验。</p></section>
       </aside>
@@ -532,6 +546,10 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.satellite-missions details{padding:10px 0;border-bottom:1px solid var(--line);font-size:12px;line-height:1.7;color:var(--muted)}
+.satellite-missions summary{cursor:pointer;color:var(--text);font-weight:600}
+.satellite-missions p{margin:8px 0;overflow-wrap:anywhere}
+.satellite-missions a{color:var(--accent-ink)}
 .app-update-notice{position:fixed;z-index:2000;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 24px);padding:12px 16px;border:1px solid var(--accent-border);border-radius:8px;background:var(--panel);color:var(--text);box-shadow:0 4px 20px rgba(15,23,42,.15);font-size:13px}
 .app-update-notice button{flex:none;padding:7px 10px;border:0;border-radius:6px;background:var(--primary);color:#fff;cursor:pointer}
 .basin-filters{display:flex;flex-wrap:wrap;gap:6px;margin:0 3px 12px}

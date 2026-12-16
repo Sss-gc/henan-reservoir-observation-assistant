@@ -60,6 +60,22 @@ describe('all-reservoir seven-day report', () => {
     expect(reportDateLabel('2026-09-15')).toBe('2026-09-15（星期二）')
   })
 
+  it('exports PACE in its own section and excludes commissioning windows', async () => {
+    const expanded = { ...data, orbitPayload: { ...data.orbitPayload, items: [
+      ...data.orbitPayload.items, { ...satellitePass('PACE'), sensor: 'OCI', resolution_m: 1200 },
+      { ...satellitePass('Sentinel-3C'), sensor: 'OLCI', resolution_m: 300 },
+    ] } }
+    const records = buildAllReservoirReportRecords(expanded)
+    expect(records.map((item) => item.satellitePass.satellite)).toEqual(['Sentinel-2C', 'HJ-2B', 'Landsat 9', 'Gaofen-1', 'PACE'])
+    expect(records.at(-1)?.family).toBe('PACE')
+    const zip = await JSZip.loadAsync(await (await createAllReservoirReportBlob(expanded)).arrayBuffer())
+    const xml = await zip.file('word/document.xml')!.async('string')
+    expect(xml.indexOf('GF / Gaofen 系列')).toBeLessThan(xml.indexOf('PACE 系列'))
+    expect(xml).toContain('岸陆混合像元')
+    const commissioningOnly = { ...data, orbitPayload: { ...data.orbitPayload, items: [satellitePass('Sentinel-3C')] } }
+    expect(buildUnavailableReservoirRecords(commissioningOnly)[0].reason).toContain('在轨调试')
+  })
+
   it('has a basin label for every production reservoir', async () => {
     const collection = JSON.parse(await readFile('public/data/reservoirs.geojson', 'utf8'))
     for (const feature of collection.features) {
