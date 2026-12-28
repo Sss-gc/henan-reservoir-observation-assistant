@@ -40,3 +40,13 @@ def test_olci_offset_is_west_on_daylight_descending_track() -> None:
     unchanged = _imaging_track_coordinates(lats, lons, 0)
     np.testing.assert_array_equal(unchanged[0], lats)
     np.testing.assert_array_equal(unchanged[1], lons)
+
+
+def test_export_time_grid_and_omm_epochs_are_independent_of_local_timezone():
+    from backend.app.services.orbit import _parse_epoch, _sampling_start
+
+    expected = datetime(2026, 12, 27, 22, 5, 55, 146624)
+    assert _parse_epoch("2026-12-27T22:05:55.146624") == expected
+    assert _parse_epoch("2026-12-28T06:05:55.146624+08:00") == expected
+    assert _sampling_start(expected, 30) == expected.replace(second=30, microsecond=0)
+    assert _sampling_start(expected.replace(second=17), 30) == expected.replace(second=0, microsecond=0)

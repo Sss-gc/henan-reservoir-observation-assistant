@@ -79,7 +79,16 @@ def domestic_mission_status(db: Session) -> dict[str, Any]:
 
 
 def _parse_epoch(value: str) -> datetime:
-    return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc).replace(tzinfo=None)
+    # CelesTrak OMM epochs are UTC even when no offset is present.
+    epoch = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if epoch.tzinfo is None:
+        return epoch
+    return epoch.astimezone(timezone.utc).replace(tzinfo=None)
+
+
+def _sampling_start(start: datetime, step_seconds: int) -> datetime:
+    # Independently scheduled exports must evaluate the same UTC grid.
+    return start.replace(second=start.second - start.second % step_seconds, microsecond=0)
 
 
 def _latest_element(db: Session, satellite_id: str) -> OrbitalElement | None:
@@ -250,9 +259,10 @@ def _predict_satellite(
     created_at: datetime,
 ) -> int:
     step_seconds = 30
+    grid_start = _sampling_start(start, step_seconds)
     count = int(days * 86400 / step_seconds) + 1
     datetimes = [
-        (start + timedelta(seconds=index * step_seconds)).replace(tzinfo=timezone.utc)
+        (grid_start + timedelta(seconds=index * step_seconds)).replace(tzinfo=timezone.utc)
         for index in range(count)
     ]
     ts = load.timescale(builtin=True)
@@ -278,6 +288,8 @@ def _predict_satellite(
             center_index = int(group[np.argmin(distances[group])])
             minimum = float(distances[center_index])
             center = datetimes[center_index].replace(tzinfo=None)
+            if center < start:
+                continue
             glint = _glint_geometry(
                 satellite_object,
                 skyfield_times[center_index],
@@ -346,7 +358,8 @@ def refresh_orbits(days: int = 7, force: bool = False) -> dict[str, Any]:
                     prior = _latest_element(db, satellite.id)
                     fresh = prior and (started - prior.fetched_at).total_seconds() < ORBIT_CACHE_TTL_SECONDS
                     if prior and fresh and not force:
-                        elements.append((satellite, json.loads(prior.payload), prior.epoch, prior.source_url))
+                        saved = json.loads(prior.payload)
+                        elements.append((satellite, saved, _parse_epoch(saved["EPOCH"]), prior.source_url))
                         cached += 1
                         continue
                     try:
@@ -366,7 +379,8 @@ def refresh_orbits(days: int = 7, force: bool = False) -> dict[str, Any]:
                         downloads += 1
                     except Exception as exc:
                         if prior:
-                            elements.append((satellite, json.loads(prior.payload), prior.epoch, prior.source_url))
+                            saved = json.loads(prior.payload)
+                            elements.append((satellite, saved, _parse_epoch(saved["EPOCH"]), prior.source_url))
                             cached += 1
                             errors.append(f"{satellite.name}: 下载失败，使用旧缓存（{exc}）")
                         else:
