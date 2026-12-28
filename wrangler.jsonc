@@ -5,7 +5,6 @@
   "compatibility_date": "2026-09-14",
   "compatibility_flags": ["nodejs_compat"],
   "vars": {
-    "AUTH_EMAIL": "306221976@qq.com",
     "VITE_TIANDITU_KEY": "e1477269b1b2bd1b2b8f862f3f5fa970"
   },
   "kv_namespaces": [

@@ -15,7 +15,6 @@
     "typecheck:weather-worker": "tsc -p weather-worker/tsconfig.json",
     "cf:types": "wrangler types --config weather-worker/wrangler.jsonc weather-worker/worker-configuration.d.ts",
     "cf:types:pages": "wrangler types worker-configuration.d.ts",
-    "auth:configure": "node scripts/configure-pages-auth.mjs",
     "deploy:weather-worker": "wrangler deploy --config weather-worker/wrangler.jsonc",
     "test": "vitest run",
     "preview": "vite preview",

@@ -132,7 +132,7 @@ button, a, input { transition: border-color .16s ease, background-color .16s eas
 .eyebrow { margin: 0; color: var(--teal-dark); font: 700 9px/1.3 Arial, sans-serif; letter-spacing: .17em; }
 .topbar h1 { margin: 3px 0 0; color: var(--text); font-size: 18px; letter-spacing: .01em; }
 .topbar-status { gap: 8px; }
-.topbar-status span, .logout-button {
+.topbar-status span {
   height: 32px;
   display: flex;
   align-items: center;
@@ -145,9 +145,6 @@ button, a, input { transition: border-color .16s ease, background-color .16s eas
   background: var(--surface);
 }
 .topbar-status .live-dot { color: var(--accent-ink); border-color: var(--accent-line); background: var(--accent-pale); }
-.logout-button { cursor: pointer; }
-.logout-button:hover { border-color: var(--accent-border); color: var(--accent-ink); background: var(--panel); }
-.logout-button:disabled { cursor: wait; opacity: .65; }
 .mobile-menu { display: none; }
 
 .workspace { min-height: 0; flex: 1; display: grid; grid-template-columns: 280px minmax(360px, 1fr) 470px; }
