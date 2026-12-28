@@ -131,7 +131,6 @@ function tableCell(row: XmlElement, value: string, width: number, header = false
   const cellPr = append(cell, 'tcPr')
   append(cellPr, 'tcW', { w: String(width), type: 'dxa' })
   append(cellPr, 'vAlign', { val: 'center' })
-  if (header) append(cellPr, 'shd', { fill: 'D9EDE9' })
   paragraph(cell, value, { bold: header, size: 19, after: 0, align: 'center' })
 }
 
@@ -142,7 +141,7 @@ function reportTable(parent: XmlElement, records: AllReservoirReportRecord[]) {
   append(props, 'jc', { val: 'center' })
   append(props, 'tblLayout', { type: 'fixed' })
   const borders = append(props, 'tblBorders')
-  for (const name of ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']) append(borders, name, { val: 'single', sz: '4', color: 'A8C5C1' })
+  for (const name of ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']) append(borders, name, { val: 'single', sz: '4', color: '000000' })
   const widths = [2500, 2400, 2500, 1400]
   const header = append(table, 'tr')
   const headerPr = append(header, 'trPr'); append(headerPr, 'tblHeader')
@@ -163,7 +162,7 @@ function unavailableTable(parent: XmlElement, records: UnavailableReservoirRecor
   append(props, 'jc', { val: 'center' })
   append(props, 'tblLayout', { type: 'fixed' })
   const borders = append(props, 'tblBorders')
-  for (const name of ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']) append(borders, name, { val: 'single', sz: '4', color: 'A8C5C1' })
+  for (const name of ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']) append(borders, name, { val: 'single', sz: '4', color: '000000' })
   const header = append(table, 'tr'); const headerPr = append(header, 'trPr'); append(headerPr, 'tblHeader')
   tableCell(header, '水库', 2600, true); tableCell(header, '情况说明', 6200, true)
   for (const record of records) {

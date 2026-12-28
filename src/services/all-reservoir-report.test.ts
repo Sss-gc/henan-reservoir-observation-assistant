@@ -82,6 +82,9 @@ describe('all-reservoir seven-day report', () => {
         if (run.includes('按卫星过境日期匹配')) expect(run).not.toContain('<w:b/>')
       }
     }
+    expect(xml).not.toContain('<w:shd')
+    expect(xml).not.toContain('w:fill=')
+    expect(xml.match(/w:color="000000"/g)).toHaveLength(6 * (xml.match(/<w:tbl>/g)?.length ?? 0))
     expect(xml.indexOf('GF / Gaofen 系列')).toBeLessThan(xml.indexOf('PACE 系列'))
     expect(xml).toContain('岸陆混合像元')
     const commissioningOnly = { ...data, orbitPayload: { ...data.orbitPayload, items: [satellitePass('Sentinel-3C')] } }
