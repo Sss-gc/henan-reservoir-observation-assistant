@@ -10,10 +10,10 @@ const FAMILY_ORDER = ['Sentinel', 'HJ', 'Landsat', 'GF', 'PACE'] as const
 type Family = typeof FAMILY_ORDER[number]
 
 const BASIN_BY_RESERVOIR_ID = new Map<string, string>([
-  ...['HN_RSV_002', 'HN_RSV_010', 'HN_RSV_011', 'HN_RSV_016', 'HN_RSV_017'].map((id) => [id, '黄河流域'] as const),
-  ...['HN_RSV_003', 'HN_RSV_004', 'HN_RSV_005', 'HN_RSV_008', 'HN_RSV_009', 'HN_RSV_013', 'HN_RSV_014', 'HN_RSV_015', 'HN_RSV_018', 'HN_RSV_019', 'HN_RSV_020', 'HN_RSV_021', 'HN_RSV_022', 'HN_RSV_023', 'HN_RSV_025'].map((id) => [id, '淮河流域'] as const),
+  ...['HN_RSV_002', 'HN_RSV_010', 'HN_RSV_011', 'HN_RSV_016', 'HN_RSV_017', 'HN_RSV_028'].map((id) => [id, '黄河流域'] as const),
+  ...['HN_RSV_003', 'HN_RSV_004', 'HN_RSV_005', 'HN_RSV_008', 'HN_RSV_009', 'HN_RSV_013', 'HN_RSV_014', 'HN_RSV_015', 'HN_RSV_018', 'HN_RSV_019', 'HN_RSV_020', 'HN_RSV_021', 'HN_RSV_022', 'HN_RSV_023', 'HN_RSV_025', 'HN_RSV_027'].map((id) => [id, '淮河流域'] as const),
   ...['HN_RSV_006', 'HN_RSV_012', 'HN_RSV_024'].map((id) => [id, '长江流域'] as const),
-  ...['HN_RSV_001', 'HN_RSV_007', 'HN_RSV_026'].map((id) => [id, '海河流域'] as const),
+  ...['HN_RSV_001', 'HN_RSV_007'].map((id) => [id, '海河流域'] as const),
 ])
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
 

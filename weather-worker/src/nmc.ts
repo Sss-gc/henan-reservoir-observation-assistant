@@ -46,7 +46,8 @@ export const RESERVOIR_STATIONS: ReservoirStation[] = [
   { reservoirId: 'HN_RSV_023', stationName: '确山', slug: 'queshan' },
   { reservoirId: 'HN_RSV_024', stationName: '淅川', slug: 'zuochuan2' },
   { reservoirId: 'HN_RSV_025', stationName: '禹州', slug: 'yuzhou' },
-  { reservoirId: 'HN_RSV_026', stationName: '安阳', slug: 'anyang' },
+  { reservoirId: 'HN_RSV_027', stationName: '叶县', slug: 'yexian' },
+  { reservoirId: 'HN_RSV_028', stationName: '济源', slug: 'jiyuan' },
 ]
 
 function plainText(value: string) {

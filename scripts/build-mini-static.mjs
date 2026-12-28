@@ -88,7 +88,12 @@ for (const selected of [reservoirs, ...reservoirs.map((reservoir) => [reservoir]
   manifest.documents[id] = { path: filePath, bytes: bytes.length,
     fileName: single ? observationPlanFileName(selected[0].name_cn, generatedAt) : allReservoirReportFileName(generatedAt) }
 }
-await fs.writeFile(path.join(output, 'data/orbits.json'), JSON.stringify(orbits))
+// Older clients reject the entire batch if any ID is missing from their local list.
+const legacyItems = orbits.items.filter(item => /^HN_RSV_0(0[1-9]|1[0-9]|2[0-5])$/.test(item.reservoir_id))
+const legacyCount = new Set(legacyItems.map(item => item.reservoir_id)).size
+await fs.writeFile(path.join(output, 'data/orbits.json'), JSON.stringify({ ...orbits, items: legacyItems,
+  item_count: legacyItems.length, reservoir_count: legacyCount, reservoirs_with_passes: legacyCount }))
+await fs.writeFile(path.join(output, 'data/orbits-v2.json'), JSON.stringify(orbits))
 await fs.writeFile(path.join(output, 'data/weather.json'), JSON.stringify(weather))
 await fs.writeFile(path.join(output, 'data/manifest.json'), JSON.stringify(manifest))
 console.log(JSON.stringify({ generatedAt: manifest.generatedAt, windows: orbits.items.length,

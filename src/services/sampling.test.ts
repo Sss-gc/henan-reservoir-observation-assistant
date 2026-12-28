@@ -37,7 +37,7 @@ const miniById = new Map(miniReservoirs.map((reservoir) => [
 
 describe('web and mini program sampling parity', () => {
   it('uses the complete mini program reservoir and historical-reference data', () => {
-    expect(reservoirs).toHaveLength(26)
+    expect(reservoirs).toHaveLength(27)
     expect(references).toEqual(miniReferences)
     for (const reservoir of reservoirs) {
       expect(reservoir, reservoir.id).toEqual(miniById.get(reservoir.id))

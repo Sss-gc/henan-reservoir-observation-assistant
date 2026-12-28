@@ -28,4 +28,4 @@ async function getPlanDocument(scope, reservoirId) {
   return { fileName: document.fileName, content }
 }
 module.exports = { getPlanDocument,
-  getOrbits: () => request('/data/orbits.json'), getWeather: () => request('/data/weather.json') }
+  getOrbits: () => request('/data/orbits-v2.json'), getWeather: () => request('/data/weather.json') }

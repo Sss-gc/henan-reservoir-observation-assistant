@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue'
+import quality from './water-quality.json'
 import { useStorage } from '@vueuse/core'
 import * as L from 'leaflet'
 import type { GeoJsonObject } from 'geojson'
@@ -30,6 +31,7 @@ function toggleTheme() {
 }
 
 const mapElement = ref<HTMLDivElement | null>(null)
+const grades: Record<string, string> = { ...quality.fallback, ...quality.grades }
 const reservoirs = ref<ReservoirFeature[]>([])
 const selected = ref<ReservoirFeature | null>(null)
 const orbitPayload = ref<OrbitPassPayload | null>(null)
@@ -410,7 +412,7 @@ onBeforeUnmount(() => {
         </div>
         <div class="reservoir-list">
           <button v-for="feature in filteredReservoirs" :key="feature.properties.id" class="reservoir-item" :class="{ active: selected?.properties.id === feature.properties.id }" @click="selectReservoir(feature)">
-            <span class="reservoir-dot" :style="{ background: basinColors[feature.properties.basin ?? ''] }"></span><span><strong>{{ feature.properties.name_cn }}</strong><small>{{ feature.properties.basin }} · {{ feature.properties.city }}</small></span><b>{{ feature.properties.area_km2.toFixed(1) }} km²</b>
+            <span class="reservoir-dot" :style="{ background: basinColors[feature.properties.basin ?? ''] }"></span><span><strong>{{ feature.properties.name_cn }}{{ grades[feature.properties.name_cn] ? ' ' + grades[feature.properties.name_cn] : '' }}</strong><small>{{ feature.properties.basin }} · {{ feature.properties.city }}</small></span><b>{{ feature.properties.area_km2.toFixed(1) }} km²</b>
           </button>
           <p v-if="!filteredReservoirs.length" class="section-note">没有找到匹配的水库</p>
         </div>

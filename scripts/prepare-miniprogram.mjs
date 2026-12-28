@@ -18,6 +18,8 @@ for (const name of ['recommendation', 'satellite']) {
   }).outputText
   write(`utils/${name}.js`, `// Generated from src/services/${name}.ts.\n${compiled}`)
 }
+const quality = JSON.parse(fs.readFileSync(path.join(root, 'src/water-quality.json'), 'utf8'))
+write('data/water-quality.js', '// Generated from src/water-quality.json.\nmodule.exports = ' + JSON.stringify({ ...quality.fallback, ...quality.grades }) + '\n')
 const collection = JSON.parse(fs.readFileSync(path.join(root, 'public/data/reservoirs.geojson'), 'utf8'))
 const scopes = JSON.parse(fs.readFileSync(path.join(root, 'public/data/reservoir-sampling-scopes.geojson'), 'utf8'))
 const require = createRequire(path.join(mini, 'package.json'))

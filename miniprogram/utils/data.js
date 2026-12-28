@@ -1,3 +1,4 @@
+const grades = require('../data/water-quality')
 const reservoirs = require('../data/reservoirs')
 const { BASINS, getBasin } = require('../data/basins')
 const network = require('./network')
@@ -12,7 +13,7 @@ function beijingDay() { return new Date(Date.now() + 8 * 3600000).toISOString().
 function beijingDate(value) { return new Date(Date.parse(value) + 8 * 3600000).toISOString().slice(0, 10) }
 function withBasin(item) {
   const basin = item && getBasin(item.id)
-  return item && basin ? { ...item, basin: basin.name, basinShortName: basin.shortName, basinColor: basin.color } : item
+  return item && basin ? { ...item, qualityGrade: grades[item.name_cn] || null, basin: basin.name, basinShortName: basin.shortName, basinColor: basin.color } : item
 }
 function getReservoir(id) { return withBasin(reservoirs.find((item) => item.id === id) || null) }
 function getReservoirList() {

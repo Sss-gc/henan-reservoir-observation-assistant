@@ -55,7 +55,7 @@
       <block wx:for="{{filteredReservoirs}}" wx:key="id">
         <view wx:if="{{item.showBasinHeader}}" class="picker-basin-section"><view class="picker-basin-dot" style="background: {{item.basinColor}};"></view><text>{{item.basin}}</text><text class="picker-basin-count">{{item.basinResultCount}}座</text></view>
         <view class="reservoir-option row {{selected.id === item.id ? 'selected-option' : ''}}" data-id="{{item.id}}" bindtap="selectReservoir" hover-class="interactive-pressed" hover-stay-time="80">
-          <view class="reservoir-option-main"><view class="reservoir-option-title"><text>{{item.name_cn}}</text><text class="basin-badge" style="border-color: {{item.basinColor}}; color: {{item.basinColor}};">{{item.basin}}</text></view><view class="muted small">{{item.city}} · {{item.area_km2}} km²</view></view><text class="accent">{{selected.id === item.id ? '已选' : '›'}}</text>
+          <view class="reservoir-option-main"><view class="reservoir-option-title"><text>{{item.name_cn}}{{item.qualityGrade ? ' ' + item.qualityGrade : ''}}</text><text class="basin-badge" style="border-color: {{item.basinColor}}; color: {{item.basinColor}};">{{item.basin}}</text></view><view class="muted small">{{item.city}} · {{item.area_km2}} km²</view></view><text class="accent">{{selected.id === item.id ? '已选' : '›'}}</text>
         </view>
       </block>
       <view wx:if="{{!filteredReservoirs.length}}" class="empty">没有找到匹配的水库</view>

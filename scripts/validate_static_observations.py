@@ -15,11 +15,9 @@ def main() -> None:
     assert features, "reservoirs.geojson不能为空"
     reservoir_ids = {item["properties"]["id"] for item in features}
     assert len(reservoir_ids) == len(features), "水库编号必须完整且唯一"
-    xiaonanhai = next(item for item in features if item["properties"]["id"] == "HN_RSV_026")
-    assert xiaonanhai["properties"]["name_cn"] == "小南海水库"
-    assert xiaonanhai["properties"]["city_official"] == "安阳市"
-    assert xiaonanhai["properties"]["osm_id"] == "4433332"
-    assert xiaonanhai["properties"]["geometry_status"] == "verified-valid-supplemented"
+    assert "HN_RSV_026" not in reservoir_ids
+    names = {f["properties"]["id"]: f["properties"]["name_cn"] for f in features}
+    assert names["HN_RSV_027"] == "燕山水库" and names["HN_RSV_028"] == "河口村水库"
     danjiang = next(item for item in features if item["properties"]["id"] == "HN_RSV_024")
     assert danjiang["geometry"]["type"] == "MultiPolygon"
     assert len(danjiang["geometry"]["coordinates"]) >= 3, "丹江口水库必须包含主库区和汉江补充区域"

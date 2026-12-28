@@ -13,7 +13,7 @@ const request = (path: string, method = 'GET') => new Request('https://static.ex
 describe('login-free independent static service', () => {
   it('serves data and both Word scopes without credentials or server secrets', async () => {
     const env = environment()
-    for (const path of ['/data/orbits.json', '/data/weather.json', '/data/manifest.json', '/documents/all.docx', '/documents/HN_RSV_025.docx']) {
+    for (const path of ['/data/orbits.json', '/data/orbits-v2.json', '/data/weather.json', '/data/manifest.json', '/documents/all.docx', '/documents/HN_RSV_025.docx']) {
       for (const method of ['GET', 'HEAD']) {
         const response = await worker.fetch(request(path, method), env)
         expect(response.status).toBe(200)
@@ -21,7 +21,7 @@ describe('login-free independent static service', () => {
         expect(response.headers.get('Content-Type')).toContain(path.endsWith('.docx') ? 'wordprocessingml.document' : 'application/json')
       }
     }
-    expect(env.accesses).toHaveLength(10)
+    expect(env.accesses).toHaveLength(12)
     expect(await (await worker.fetch(request('/api/health'), {})).json()).toMatchObject({ status: 'ok', access: 'public' })
   })
   it('has no login, refresh, website proxy or arbitrary file route', async () => {

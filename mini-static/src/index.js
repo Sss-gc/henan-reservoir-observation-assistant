@@ -1,5 +1,5 @@
 // Public independent static data and Word downloads; no login or runtime computation.
-const allowedPath = /^\/(?:data\/(?:manifest|orbits|weather)\.json|documents\/(?:all|HN_RSV_\d{3})\.docx)$/
+const allowedPath = /^\/(?:data\/(?:manifest|orbits|orbits-v2|weather)\.json|documents\/(?:all|HN_RSV_\d{3})\.docx)$/
 function headers() {
   return new Headers({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer', 'Strict-Transport-Security': 'max-age=31536000' })
