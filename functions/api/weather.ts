@@ -1,3 +1,5 @@
+import { fetchStation } from '../../weather-worker/src/nmc'
+
 const SNAPSHOT_KEY = 'weather:latest'
 const RESERVOIR_ID = /^HN_RSV_\d{3}$/
 const JSON_HEADERS = {
@@ -48,6 +50,25 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     if (!snapshot.reservoirs[id] && forecast?.stationName === station) {
       snapshot.reservoirs[id] = { ...forecast, reservoirId: id }
       if (stale.has(shared)) stale.add(id)
+    }
+  }
+  // Older scheduled snapshots predate the Ruyang station. Cache it separately until the next worker deployment.
+  const id = 'HN_RSV_029'
+  if (!snapshot.reservoirs[id] && (searchParams.get('all') === '1' || searchParams.get('id')?.trim() === id)) {
+    const key = 'weather:ruyang'
+    const cached = await env.WEATHER_KV.get<StoredForecast>(key, 'json')
+    if (cached?.fetchedAt && Date.parse(cached.fetchedAt) >= Date.parse(snapshot.generatedAt)) {
+      snapshot.reservoirs[id] = cached
+    } else {
+      try {
+        const forecast = await fetchStation('ruyang', '汝阳', fetch)
+        const item = { ...forecast, reservoirId: id, stationName: '汝阳', fetchedAt: new Date().toISOString() }
+        snapshot.reservoirs[id] = item
+        await env.WEATHER_KV.put(key, JSON.stringify(item), { expirationTtl: 172800 }).catch(() => {})
+      } catch {
+        if (cached) snapshot.reservoirs[id] = cached
+        stale.add(id)
+      }
     }
   }
   snapshot.staleReservoirIds = [...stale]

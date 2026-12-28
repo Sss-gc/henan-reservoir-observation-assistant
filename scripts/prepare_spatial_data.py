@@ -261,10 +261,11 @@ def main():
             "center_method": "polygon_representative_point", "osm_id": props["osm_id"],
             "feature_class": "reservoir", "data_source": "© OpenStreetMap contributors (ODbL), 2024河流湖泊/水域面.shp",
             "geometry_status": "verified-valid-supplemented",
-            "online_validation_status": "monthly-report-name",
+            "online_validation_status": "matched-by-osm-id" if props.get("supplemental") else "monthly-report-name",
         }))
         quality_notes.append({"code": props["id"], "field": "name_cn", "source": props["source"],
-                              "note": "省厅月报核对名称，水面边界来自本地OSM图层。"})
+                              "note": ("项目补充水库，已核对洛阳市政府资料及OSM way 1059261007，省厅名录归属未确认。"
+                                       if props.get("supplemental") else "省厅月报核对名称，水面边界来自本地OSM图层。")})
 
     report = {
         "reservoir_count": len(reservoir_features),
@@ -297,8 +298,8 @@ def main():
     write_json(OUTPUT_DIR / "data-quality-report.json", report)
 
     print(json.dumps(report, ensure_ascii=False, indent=2))
-    if len(reservoir_features) != 27:
-        raise RuntimeError(f"Expected 27 reservoirs, got {len(reservoir_features)}")
+    if len(reservoir_features) != 28:
+        raise RuntimeError(f"Expected 28 reservoirs, got {len(reservoir_features)}")
 
 
 if __name__ == "__main__":

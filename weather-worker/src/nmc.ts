@@ -48,6 +48,7 @@ export const RESERVOIR_STATIONS: ReservoirStation[] = [
   { reservoirId: 'HN_RSV_025', stationName: '禹州', slug: 'yuzhou' },
   { reservoirId: 'HN_RSV_027', stationName: '叶县', slug: 'yexian' },
   { reservoirId: 'HN_RSV_028', stationName: '济源', slug: 'jiyuan' },
+  { reservoirId: 'HN_RSV_029', stationName: '汝阳', slug: 'ruyang' },
 ]
 
 function plainText(value: string) {
@@ -127,7 +128,7 @@ async function readLimitedHtml(response: Response) {
   return new TextDecoder().decode(body)
 }
 
-async function fetchStation(slug: string, stationName: string, fetcher: typeof fetch) {
+export async function fetchStation(slug: string, stationName: string, fetcher: typeof fetch) {
   const sourceUrl = `https://www.nmc.cn/publish/forecast/AHA/${slug}.html`
   const response = await fetcher(sourceUrl, {
     headers: { Accept: 'text/html', 'User-Agent': USER_AGENT }, redirect: 'manual',

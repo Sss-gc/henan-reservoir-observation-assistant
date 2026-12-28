@@ -191,15 +191,15 @@ await check('所有JS语法与微信wcc/wcsc模板编译通过', () => {
     for (const name of ['wxmlToJs', 'wxssToJs']) { const result = compiler[name](mini); assert.ok(result); new Function('global', result) }
   } else console.log('· 未安装可选wcc/wcsc，请在开发者工具中编译。')
 })
-await check('推荐算法与网站一致，27座水库采样范围限定在河南库区', () => {
+await check('推荐算法与网站一致，28座水库采样范围限定在河南库区', () => {
   for (const name of ['recommendation', 'satellite']) {
     const source = fs.readFileSync(path.join(root, `src/services/${name}.ts`), 'utf8')
     const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2018, module: ts.ModuleKind.CommonJS }, fileName: `${name}.ts` }).outputText
     assert.equal(fs.readFileSync(path.join(mini, `utils/${name}.js`), 'utf8'), `// Generated from src/services/${name}.ts.\n${compiled}`)
   }
-  assert.equal(data.getReservoirList().length, 27)
+  assert.equal(data.getReservoirList().length, 28)
   assert.deepEqual(data.getBasins().map((basin) => [basin.name, basin.count]), [
-    ['黄河流域', 6], ['淮河流域', 16], ['长江流域', 3], ['海河流域', 2],
+    ['黄河流域', 6], ['淮河流域', 17], ['长江流域', 3], ['海河流域', 2],
   ])
   assert.equal(data.getReservoir('HN_RSV_001').basin, '海河流域')
   assert.equal(data.getReservoir('HN_RSV_002').basin, '黄河流域')
@@ -212,6 +212,9 @@ await check('推荐算法与网站一致，27座水库采样范围限定在河�
   assert.equal(data.getReservoir('HN_RSV_028').qualityGrade, null)
   assert.equal(data.getReservoir('HN_RSV_027').basin, '淮河流域')
   assert.equal(data.getReservoir('HN_RSV_028').basin, '黄河流域')
+  assert.equal(data.getReservoir('HN_RSV_029').name_cn, '前坪水库')
+  assert.equal(data.getReservoir('HN_RSV_029').basin, '淮河流域')
+  assert.equal(data.getReservoir('HN_RSV_029').qualityGrade, null)
   assert.equal(data.getReservoir('HN_RSV_028').name_cn, '河口村水库')
   const scopesById = Object.fromEntries(samplingScopes.features.map((feature) => [feature.properties.id, feature]))
   for (const feature of sourceReservoirs.features) {
@@ -319,10 +322,10 @@ await check('首页搜索切换、筛选分页、详情与方案复制使用同�
   home.openPicker()
   assert.deepEqual(home.data.filteredReservoirs.filter((item) => item.showBasinHeader)
     .map((item) => [item.basin, item.basinResultCount]),
-  [['黄河流域', 6], ['淮河流域', 16], ['长江流域', 3], ['海河流域', 2]])
+  [['黄河流域', 6], ['淮河流域', 17], ['长江流域', 3], ['海河流域', 2]])
   home.loadMore(); assert.equal(home.data.passes.length, 20)
   home.onSearch({ detail: { value: '丹江' } }); assert.equal(home.data.filteredReservoirs.length, 1)
-  home.onSearch({ detail: { value: '淮河' } }); assert.equal(home.data.filteredReservoirs.length, 16)
+  home.onSearch({ detail: { value: '淮河' } }); assert.equal(home.data.filteredReservoirs.length, 17)
   assert.equal(home.data.filteredReservoirs.filter((item) => item.showBasinHeader).length, 1)
   home.selectReservoir(event({ id: 'HN_RSV_024' })); home.selectSatellite(event({ name: 'Sentinel-2C' }))
   assert.ok(home.data.passes.every((p) => p.satellite === 'Sentinel-2C'))
@@ -479,7 +482,7 @@ await check('采样点按参考方案或水面边界设计，并导出奥维可�
   home.togglePointReservoirPicker(); assert.equal(home.data.pointPickerOpen, true)
   assert.deepEqual(home.data.pointReservoirOptions.filter((item) => item.showBasinHeader)
     .map((item) => [item.basin, item.basinResultCount]),
-  [['黄河流域', 6], ['淮河流域', 16], ['长江流域', 3], ['海河流域', 2]])
+  [['黄河流域', 6], ['淮河流域', 17], ['长江流域', 3], ['海河流域', 2]])
   const luhunIndex = home.data.reservoirs.findIndex((item) => item.id === 'HN_RSV_002')
   const guxianIndex = home.data.reservoirs.findIndex((item) => item.id === 'HN_RSV_010')
   home.selectPointReservoir(event({ id: 'HN_RSV_002' }))
@@ -785,10 +788,10 @@ await check('原生地图标记切换、当前/全部视野和缩放工作，不
   assert.equal(calls.map.at(-2).id, 'reservoir-map'); assert.equal(calls.map.at(-2).component, undefined)
   assert.deepEqual(calls.map.at(-1).points, map._currentBounds)
   assert.ok(map._currentBounds[0].latitude > 32.6, '丹江口采样地图只保留河南库区')
-  assert.equal(map.data.map.markers.length, 27); assert.equal(new Set(map.data.map.markers.map((m) => m.id)).size, 27)
+  assert.equal(map.data.map.markers.length, 28); assert.equal(new Set(map.data.map.markers.map((m) => m.id)).size, 28)
   assert.equal(map.data.map.markers.filter((m) => m.callout).length, 1)
   assert.equal(map.data.map.markers.filter((m) => m.label).length, 0)
-  assert.equal(Object.values(map._markerBasins).filter((basin) => basin === '淮河流域').length, 16)
+  assert.equal(Object.values(map._markerBasins).filter((basin) => basin === '淮河流域').length, 17)
   map.overviewMap(); assert.deepEqual(calls.map.at(-1).points, map._allBounds)
   const [sw, ne] = map._allBounds
   assert.ok(map.data.map.markers.every((m) => m.longitude >= sw.longitude && m.longitude <= ne.longitude && m.latitude >= sw.latitude && m.latitude <= ne.latitude))

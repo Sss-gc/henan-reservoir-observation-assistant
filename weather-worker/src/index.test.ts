@@ -19,7 +19,7 @@ describe('NMC text forecast parser', () => {
 
   it('rejects incomplete or blocked pages and maps every reservoir once', () => {
     expect(() => parseNmcForecast('<title>中央气象台-404错误页面</title>')).toThrow()
-    expect(new Set(RESERVOIR_STATIONS.map((item) => item.reservoirId)).size).toBe(27)
+    expect(new Set(RESERVOIR_STATIONS.map((item) => item.reservoirId)).size).toBe(28)
   })
 
   it('marks an already elapsed daytime slot without rejecting the daily cache', () => {
@@ -57,7 +57,7 @@ describe('NMC text forecast parser', () => {
     }) as typeof fetch
 
     const snapshot = await buildWeatherSnapshot(async () => {}, new Date('2026-09-14T01:00:00Z'), previous, fetcher)
-    expect(Object.keys(snapshot.reservoirs)).toHaveLength(27)
+    expect(Object.keys(snapshot.reservoirs)).toHaveLength(28)
     expect(snapshot.staleReservoirIds).toEqual(['HN_RSV_001'])
     expect(snapshot.reservoirs.HN_RSV_001.forecast).toEqual([previousDay])
     expect(snapshot.reservoirs.HN_RSV_001.fetchedAt).toBe('2026-09-13T01:00:00.000Z')
@@ -65,7 +65,9 @@ describe('NMC text forecast parser', () => {
     expect(snapshot.reservoirs.HN_RSV_002.fetchedAt).toBe('2026-09-14T01:00:00.000Z')
     expect(snapshot.reservoirs.HN_RSV_021.sourceUrl).toBe('https://www.nmc.cn/publish/forecast/AHA/xinyang.html')
     expect(snapshot.reservoirs.HN_RSV_024.sourceUrl).toBe('https://www.nmc.cn/publish/forecast/AHA/zuochuan2.html')
-    expect(redirects).toHaveLength(22)
+    expect(snapshot.reservoirs.HN_RSV_029.stationName).toBe('汝阳')
+    expect(snapshot.reservoirs.HN_RSV_029.sourceUrl).toBe('https://www.nmc.cn/publish/forecast/AHA/ruyang.html')
+    expect(redirects).toHaveLength(new Set(RESERVOIR_STATIONS.map(item => item.slug)).size)
     expect(new Set(redirects)).toEqual(new Set(['manual']))
   })
 })

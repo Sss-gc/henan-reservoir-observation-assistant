@@ -11,7 +11,7 @@ export const MIN_POINT_COUNT = 6
 
 const BASIN_BY_RESERVOIR_ID = new Map<string, string>([
   ...['HN_RSV_002', 'HN_RSV_010', 'HN_RSV_011', 'HN_RSV_016', 'HN_RSV_017', 'HN_RSV_028'].map((id) => [id, '黄河流域'] as const),
-  ...['HN_RSV_003', 'HN_RSV_004', 'HN_RSV_005', 'HN_RSV_008', 'HN_RSV_009', 'HN_RSV_013', 'HN_RSV_014', 'HN_RSV_015', 'HN_RSV_018', 'HN_RSV_019', 'HN_RSV_020', 'HN_RSV_021', 'HN_RSV_022', 'HN_RSV_023', 'HN_RSV_025', 'HN_RSV_027'].map((id) => [id, '淮河流域'] as const),
+  ...['HN_RSV_003', 'HN_RSV_004', 'HN_RSV_005', 'HN_RSV_008', 'HN_RSV_009', 'HN_RSV_013', 'HN_RSV_014', 'HN_RSV_015', 'HN_RSV_018', 'HN_RSV_019', 'HN_RSV_020', 'HN_RSV_021', 'HN_RSV_022', 'HN_RSV_023', 'HN_RSV_025', 'HN_RSV_027', 'HN_RSV_029'].map((id) => [id, '淮河流域'] as const),
   ...['HN_RSV_006', 'HN_RSV_012', 'HN_RSV_024'].map((id) => [id, '长江流域'] as const),
   ...['HN_RSV_001', 'HN_RSV_007'].map((id) => [id, '海河流域'] as const),
 ])

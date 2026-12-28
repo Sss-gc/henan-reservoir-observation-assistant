@@ -4,7 +4,7 @@
   <view class="subtitle">星地同步实验助手 · 独立数据</view>
   <view class="card">
     <view class="section-title">数据来源</view>
-    <view class="info"><view class="info-label">水库</view><view>本地包含27座水库，丹江口仅用于河南库区采样。燕山、河口村水面来自 © OpenStreetMap contributors（ODbL 1.0）。</view></view>
+    <view class="info"><view class="info-label">水库</view><view>本地包含28座水库，丹江口仅用于河南库区采样。燕山、河口村、前坪水面来自 © OpenStreetMap contributors（ODbL 1.0）。</view></view>
     <view class="info"><view class="info-label">腾讯地图</view><view>小程序采用微信内置腾讯地图，展示水库位置及黄河、淮河、长江、海河流域标识，支持按流域聚焦、搜索、切换和缩放。</view></view>
     <view class="info"><view class="info-label">中央气象台</view><view>独立定时任务直接获取7日昼夜文字预报，每天北京时间09:15开始更新。保留实际获取时间，更新失败时继续提供上一批并显示过期状态。</view><view class="muted small">天气批次：{{meta.weatherGeneratedAt || '尚未获取'}}</view></view>
     <view class="info"><view class="info-label">卫星过境</view><view>独立任务从CelesTrak获取轨道根数，计算未来30天完整覆盖窗口与耀光风险并生成小程序专属静态数据。保留实际生成时间与轨道历元。</view><view class="muted small">生成时间：{{meta.orbitGeneratedAt || '尚未获取'}}</view><view class="muted small">覆盖日期：{{meta.orbitStartDate || '尚未获取'}} — {{meta.orbitEndDate || '尚未获取'}}</view></view>
