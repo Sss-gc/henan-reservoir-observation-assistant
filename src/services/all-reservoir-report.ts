@@ -108,7 +108,7 @@ function append(parent: XmlElement, name: string, attrs: Record<string, string> 
   return node
 }
 
-function paragraph(parent: XmlElement, value: string, options: { bold?: boolean, size?: number, color?: string, after?: number, keepNext?: boolean, align?: 'left' | 'center' | 'right' } = {}) {
+function paragraph(parent: XmlElement, value: string, options: { bold?: boolean, size?: number, after?: number, keepNext?: boolean, align?: 'left' | 'center' | 'right' } = {}) {
   const p = append(parent, 'p')
   const pPr = append(p, 'pPr')
   if (options.after !== undefined) append(pPr, 'spacing', { after: String(options.after) })
@@ -118,8 +118,8 @@ function paragraph(parent: XmlElement, value: string, options: { bold?: boolean,
   const rPr = append(run, 'rPr')
   append(rPr, 'rFonts', { ascii: 'Times New Roman', hAnsi: 'Times New Roman', cs: 'Times New Roman', eastAsia: '宋体' })
   if (options.bold) append(rPr, 'b')
+  append(rPr, 'color', { val: '000000' })
   if (options.size) { append(rPr, 'sz', { val: String(options.size) }); append(rPr, 'szCs', { val: String(options.size) }) }
-  if (options.color) append(rPr, 'color', { val: options.color })
   const text = append(run, 't')
   text.setAttribute('xml:space', 'preserve')
   text.appendChild(parent.ownerDocument!.createTextNode(value))
@@ -205,30 +205,30 @@ export async function createAllReservoirReportBlob(data: AllReservoirReportData)
 
   const records = buildAllReservoirReportRecords(data)
   const coveredReservoirs = new Set(records.map((item) => item.reservoir.id)).size
-  paragraph(body, data.reportTitle ?? '河南省水库未来7天晴天实验方案简报', { bold: true, size: 34, color: '0F766E', after: 160 })
-  paragraph(body, `生成时间：${timestamp(data.generatedAt ?? new Date())}（北京时间）`, { size: 19, color: '64748B', after: 80 })
+  paragraph(body, data.reportTitle ?? '河南省水库未来7天晴天实验方案简报', { bold: true, size: 34, after: 160 })
+  paragraph(body, `生成时间：${timestamp(data.generatedAt ?? new Date())}（北京时间）`, { size: 19, bold: true, after: 80 })
   paragraph(body, `按卫星过境日期匹配当天白天天气，仅保留“晴”的实验窗口。未来7天内共有 ${coveredReservoirs} 座水库满足条件，共形成 ${records.length} 条晴天完整覆盖记录。`, { size: 20, after: 160 })
 
   for (const group of FAMILY_ORDER) {
     const groupRecords = records.filter((item) => item.family === group)
-    paragraph(body, group === 'GF' ? 'GF / Gaofen 系列' : `${group} 系列`, { bold: true, size: 26, color: '0F766E', after: 80, keepNext: true })
+    paragraph(body, group === 'GF' ? 'GF / Gaofen 系列' : `${group} 系列`, { bold: true, size: 26, after: 80, keepNext: true })
     if (groupRecords.length) reportTable(body, groupRecords)
     else {
       const passes = data.orbitPayload.items.filter((pass) => isSupportedObservationPass(pass) && family(pass.satellite) === group)
       const hasForecastPass = passes.some((pass) => data.weatherByReservoir[pass.reservoir_id]?.days.some((day) => day.date === pass.date))
       paragraph(body, hasForecastPass
         ? '完整覆盖过境日期的白天天气均非晴，不符合实验出差条件。'
-        : '未来7天无可判定的完整覆盖过境窗口。', { size: 19, color: '64748B', after: 120 })
+        : '未来7天无可判定的完整覆盖过境窗口。', { size: 19, bold: true, after: 120 })
     }
     paragraph(body, '', { size: 10, after: 80 })
   }
   const unavailable = buildUnavailableReservoirRecords(data)
   if (unavailable.length) {
-    paragraph(body, '未形成晴天实验安排的水库', { bold: true, size: 26, color: '0F766E', after: 80, keepNext: true })
+    paragraph(body, '未形成晴天实验安排的水库', { bold: true, size: 26, after: 80, keepNext: true })
     unavailableTable(body, unavailable)
     paragraph(body, '', { size: 10, after: 80 })
   }
-  paragraph(body, '说明：轨道窗口先按日期匹配中央气象台7天预报，再严格筛选白天天气为“晴”的记录；卫星顺序为 Sentinel、HJ、Landsat、GF、PACE。Sentinel-3C在轨调试中，暂不列入外业推荐；PACE/OCI扫描中心约1.2 km，小水库需核查岸陆混合像元，几何覆盖不等于有效水色像元。', { size: 18, color: '64748B', after: 0 })
+  paragraph(body, '说明：轨道窗口先按日期匹配中央气象台7天预报，再严格筛选白天天气为“晴”的记录；卫星顺序为 Sentinel、HJ、Landsat、GF、PACE。Sentinel-3C在轨调试中，暂不列入外业推荐；PACE/OCI扫描中心约1.2 km，小水库需核查岸陆混合像元，几何覆盖不等于有效水色像元。', { size: 18, bold: true, after: 0 })
   if (sectionProps) body.appendChild(sectionProps)
   zip.file('word/document.xml', new XMLSerializer().serializeToString(doc))
   const bytes = await zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' })

@@ -70,6 +70,18 @@ describe('all-reservoir seven-day report', () => {
     expect(records.at(-1)?.family).toBe('PACE')
     const zip = await JSZip.loadAsync(await (await createAllReservoirReportBlob(expanded)).arrayBuffer())
     const xml = await zip.file('word/document.xml')!.async('string')
+    for (const file of ['word/document.xml', 'word/header1.xml', 'word/footer1.xml']) {
+      const part = await zip.file(file)!.async('string')
+      const runs = part.match(/<w:r(?:\s[^>]*)?>[\s\S]*?<\/w:r>/g) ?? []
+      expect(runs.length).toBeGreaterThan(0)
+      for (const run of runs) {
+        expect(run).toContain('<w:color w:val="000000"/>')
+        if (file !== 'word/document.xml' || /生成时间|说明：|系列|实验方案简报/.test(run)) {
+          expect(run).toContain('<w:b/>')
+        }
+        if (run.includes('按卫星过境日期匹配')) expect(run).not.toContain('<w:b/>')
+      }
+    }
     expect(xml.indexOf('GF / Gaofen 系列')).toBeLessThan(xml.indexOf('PACE 系列'))
     expect(xml).toContain('岸陆混合像元')
     const commissioningOnly = { ...data, orbitPayload: { ...data.orbitPayload, items: [satellitePass('Sentinel-3C')] } }
